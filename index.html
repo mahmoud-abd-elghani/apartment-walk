@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>جولة جوه الشقة</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="./icon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="./fonts/alexandria.css">
+<style>
+:root{--wall:#f3eee5;--wood:#4a3324;--rust:#b4532f;--ink:#2a1f18;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1f18;color:var(--ink);font:400 16px/1.5 Alexandria,"Segoe UI",Tahoma,sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;cursor:grab}
+canvas#view.drag{cursor:grabbing}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--rust);outline-offset:2px}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:28px max(24px,var(--sar)) calc(32px + var(--sab)) max(24px,var(--sal));color:#fff;background:linear-gradient(to top,rgba(30,20,14,.88),rgba(30,20,14,.28) 60%,rgba(30,20,14,.1));transition:opacity .6s}
+#start.off{opacity:0;pointer-events:none}
+#start h1{font-size:clamp(34px,7vw,52px);font-weight:600;line-height:1.1;margin:0 0 10px}
+#start p{margin:0 0 20px;max-width:34em;font-weight:300}
+#go{align-self:flex-start;background:var(--rust);color:#fff;font-weight:600;padding:12px 30px;border-radius:10px;min-width:200px;font-size:18px}
+#go:disabled{background:rgba(255,255,255,.2);cursor:default}
+#bar{height:4px;max-width:420px;background:rgba(255,255,255,.25);border-radius:4px;margin:0 0 20px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
+.ui{position:fixed;transition:opacity .4s}
+body:not(.in) .ui{opacity:0;pointer-events:none}
+#room{top:calc(14px + var(--sat));right:calc(16px + var(--sar));color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.65);pointer-events:none}
+#room{max-width:calc(100vw - min(40vw,236px) - 52px)}
+#room b{display:block;font-size:clamp(18px,4.6vw,22px);font-weight:600;line-height:1.2}
+#room span{font-size:14px}
+#map{top:calc(12px + var(--sat));left:calc(12px + var(--sal));width:min(40vw,236px);background:rgba(243,238,229,.93);border-radius:10px;padding:6px;direction:ltr}
+#map canvas{display:block;width:100%;cursor:pointer}
+@media(max-height:480px){#map{width:180px}}
+#tools{bottom:calc(16px + var(--sab));right:calc(16px + var(--sar));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;max-width:60vw}
+#tools button{background:rgba(243,238,229,.93);border-radius:10px;padding:8px 16px;font-weight:600;font-size:15px}
+#tools button.on{background:var(--rust);color:#fff}
+#stick{left:calc(22px + var(--sal));bottom:calc(22px + var(--sab));width:124px;height:124px;border-radius:50%;background:rgba(243,238,229,.22);border:2px solid rgba(255,255,255,.6);touch-action:none;direction:ltr}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 1px 6px rgba(0,0,0,.35)}
+body:not(.touch) #stick{display:none}
+#hint{left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(42,31,24,.86);color:#fff;border-radius:12px;padding:16px 20px;width:min(86vw,360px);pointer-events:none;text-align:center;font-size:15px}
+body:not(.in) #hint,#hint.off{opacity:0}
+#err{position:fixed;inset:0;display:grid;place-items:center;background:#2a1f18;color:#fff;padding:24px;text-align:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="منظر ثلاثي الأبعاد جوه الشقة"></canvas>
+<div id="room" class="ui"><b></b><span></span></div>
+<div id="map" class="ui"><canvas aria-label="خريطة الشقة، دوس على أي أوضة تروح لها"></canvas></div>
+<div id="stick" class="ui"><i></i></div>
+<div id="tools" class="ui"><button id="tour">جولة تلقائية</button><button id="full">ملء الشاشة</button></div>
+<div id="hint" class="ui off"></div>
+<div id="start"><h1>ادخل شقتك</h1><p id="how"></p><div id="bar"><i></i></div><button id="go" disabled>بيحمّل…</button></div>
+<div id="err" hidden></div>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="./walk.js"></script>
+</body>
+</html>
