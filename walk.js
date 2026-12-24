@@ -1,4 +1,4 @@
-// First-person walkthrough. Lighting is precomputed in Blender Cycles (lightmaps) from the approved v6 model.
+// First-person walkthrough. Lighting is precomputed in Blender Cycles (lightmaps) from the approved v8 layout.
 import * as THREE from 'three';
 import { Reflector } from './lib/Reflector.js';
 
@@ -8,16 +8,18 @@ const EYE = 1.6, RADIUS = 0.19, SPEED = 1.5, LM_K = 0.5;
 const NAMES = {
   REC: ['الريسبشن', '5.50 × 4.40 م'], HALL: ['المدخل', '2.20 × 1.20 م'], LOB: ['الطرقة', '6.79 × 1.10 م'],
   KIT: ['المطبخ', '2.20 × 3.60 م'], BATH: ['الحمام', '2.00 × 2.20 م'], MAST: ['غرفة النوم الرئيسية', '3.20 × 4.80 م'],
-  BED1: ['غرفة نوم 1', '3.00 × 3.70 م'], BED2: ['غرفة نوم 2', '3.09 × 3.60 م'], TER1: [2.55, 0.78, 0.3, 0.45], TER2: ['تراس الريسبشن', '']
+  BED1: ['غرفة الأطفال', '3.00 × 3.70 م'], BED2: ['المعيشة', '3.09 × 3.60 م'], TER1: ['تراس الخزين', '3.00 × 1.00 م'], TER2: ['تراس الريسبشن', '']
 };
 // where you land in each room: x, y on the plan (metres), and the point you look at
 const SPOTS = {
-  HALL: [8.05, 5.65, 5.0, 6.2], REC: [5.6, 5.55, 1.6, 8.2], LOB: [9.9, 4.35, 3.4, 4.3], KIT: [7.6, 3.2, 7.2, 0.6],
-  BATH: [9.35, 3.2, 10.1, 1.7], MAST: [11.45, 3.75, 13.4, 1.9], BED1: [2.45, 4.0, 1.2, 1.9], BED2: [5.65, 3.2, 4.3, 0.9],
+  HALL: [8.05, 5.65, 5.0, 6.2], REC: [5.6, 5.55, 1.6, 8.2], LOB: [9.9, 4.35, 3.4, 4.3], KIT: [7.42, 3.45, 7.45, 0.6],
+  BATH: [9.45, 3.3, 10.05, 1.9], MAST: [11.45, 3.95, 13.2, 1.2], BED1: [2.55, 3.95, 1.0, 1.7], BED2: [5.45, 3.3, 4.2, 0.9],
   TER1: [2.55, 0.78, 0.3, 0.45], TER2: [0.4, 7.0, 0.35, 5.4]
 };
 const TOUR = [['HALL', 1], ['REC', 1], ['REC2', 1], ['LOB1', 1], ['BED1', 1], ['BED2', 1], ['KIT', 1], ['BATH', 1], ['MAST', 1]];
 const EXTRA = { REC2: [4.95, 6.1, 1.8, 5.2], LOB1: [5.0, 4.4, 9.6, 4.4] };
+
+const GAIN = { KIT: 0.5, BATH: 0.62, BED2: 0.76, TER1: 0.8 };
 
 const small = matchMedia('(pointer:coarse)').matches;
 if (small) document.body.classList.add('touch');
@@ -65,7 +67,7 @@ const CC = THREE.ShaderChunk;
 
 function patch(mat, probe) {
   mat.onBeforeCompile = s => {
-    s.uniforms.uLut = lutU;
+    s.uniforms.uLut = lutU; s.uniforms.uGain = { value: mat.userData.gain || 1 };
     s.uniforms.bMin = { value: probe.min }; s.uniforms.bMax = { value: probe.max }; s.uniforms.bPos = { value: probe.pos };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -76,7 +78,7 @@ function patch(mat, probe) {
        reflectVec = vW + reflectVec * max(min(min(q.x, q.y), q.z), 0.0) - bPos;`);
     const lights = CC.lights_fragment_maps
       .replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;',
-        `vec3 lmv = lmSample(vLightMapUv);
+        `vec3 lmv = lmSample(vLightMapUv) * uGain;
          vec3 lightMapIrradiance = lmv * PI;`)
       .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '')
       .replace('radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );',
@@ -85,7 +87,7 @@ function patch(mat, probe) {
           radiance *= mix(0.12, 1.0, smoothstep(0.0, 0.16, dot(lmv, vec3(0.3, 0.6, 0.1))));
         #endif`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform vec3 bMin, bMax, bPos;' + TONE)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform vec3 bMin, bMax, bPos; uniform float uGain;' + TONE)
       .replace('#include <lightmap_pars_fragment>', '#include <lightmap_pars_fragment>' + BICUBIC)
       .replace('#include <envmap_physical_pars_fragment>', env)
       .replace('#include <lights_fragment_maps>', lights)
@@ -97,7 +99,7 @@ function patch(mat, probe) {
 }
 
 /* ---------- loading ---------- */
-let got = 0, total = 9806688;
+let got = 0, total = 9773045;
 const bump = n => { got += n; $('#bar i').style.width = Math.min(97, 100 * got / total) + '%'; };
 async function bytes(f) {
   const r = await fetch(DATA + f);
@@ -168,7 +170,7 @@ async function load() {
       if (part.m === 'mirror') mat.lightMap = null;
       if (part.m === 'leaf') mat.envMapIntensity = 0.5;
     }
-    mat.userData.probe = pr;
+    mat.userData.probe = pr; mat.userData.gain = GAIN[part.r]; // small bright rooms: exposure like an eye adapting
     return cache[key] = patch(mat, pr);
   };
   for (const p of cfg.parts) {
