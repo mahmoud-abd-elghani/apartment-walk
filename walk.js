@@ -1,4 +1,4 @@
-// First-person walkthrough. Lighting is precomputed in Blender Cycles (lightmaps) from the approved v8 layout.
+// First-person walkthrough. Lighting is precomputed in Blender Cycles (lightmaps) from the approved v9 layout.
 import * as THREE from 'three';
 import { Reflector } from './lib/Reflector.js';
 
